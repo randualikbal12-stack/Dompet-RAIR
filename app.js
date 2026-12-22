@@ -657,7 +657,7 @@ const clean=f=>{const o={};for(const k in f)if(k!=='title'&&k!=='keep'&&f[k]!==u
 function lacak(f,title){window._prevF={...F};F={...clean(f),title:title||f.title};page=1;go('trx')}
 const flow=(t,a)=>t.iv===a&&t.a!==a?(t.t==='K'?1:t.t==='M'?-1:0):t.t==='T'?(t.tu===a?1:(t.a===a?-1:0)):(t.t==='M'?1:-1);
 /* ================= NAVIGASI ================= */
-const APPV='165';let V='home',charts={};
+const APPV='167';let V='home',charts={};
 const VIEWS=[['home','Beranda','🏠'],['trx','Buku Akun','📒'],['buku','Buku Akun','📒'],['rwy','Buku Akun','📒'],['rep','Laporan','📊'],['mama','Amanah','🤝'],['inv','Investasi','📈'],['plan','Rencana','🎯'],['bud','Anggaran','💰'],['rut','Rutin & Tagihan','🔁'],['rec','Cocokkan Saldo','⚖️'],['warn','Peringatan','⚠️'],['add','Catat','➕'],['jago','Cocokkan Bank','🏦'],['log','Riwayat & Sampah','🕘'],['fix','Perbaikan dari Claude','🛠️'],['guide','Panduan','📖'],['set','Atur','⚙️']];
 const NAV_MORE=['rut','rec','jago','warn','log','fix','guide'];
 function nav(){const cur=VIEWS.find(v=>v[0]===V)||VIEWS[0];$('ttl').textContent=cur[1];
@@ -1114,7 +1114,7 @@ const AS_C={};function udAuto(t){if(t.ud||t.udSplit)return null;if(t.id in AS_C)
  const tryK=k=>{const seg=parse(k);if(seg.length<2)return null;if(seg.reduce((p,x)=>p+x[1],0)!==t.j)return null;const def=udOf(t),m={};for(const[s,v]of seg){const kk=s||def;m[kk]=(m[kk]||0)+v}const r=Object.entries(m);return r.length>=2&&r.some(x=>x[0]!==def)?r:null};
  let r=tryK(t.ket);if(!r&&t.t==='K'&&(t.iv||t.tj==='Tabungan')){const tr=S.tx.find(x=>x.t==='T'&&x.tu===t.a&&x.j===t.j&&Math.abs(pd(x.d)-pd(t.d))<=2*864e5);if(tr)r=tryK(tr.ket)}return AS_C[t.id]=r}
 function udParts(t){const u=udUse(t);if(!u)return[];if(t.udSplit)return t.udSplit.map(([k,v])=>[k,u<0?-v:v]);const a=udAuto(t);if(a)return a.map(([k,v])=>[k,u<0?-v:v]);return[[udOf(t),u]]}
-function gajiBulan(a,b){const G=S.tx.filter(t=>inR(t,a,b)&&t.t==='M'&&t.tj==='Pendapatan'&&t.sb==='Gaji'&&!/Hasil investasi/.test(t.kt)&&udPocket().includes(t.a)).sort(txCmp),use={},P=udPocket();
+function gajiBulan(a,b){const isPure=t=>t.kt==='Gaji bulanan'||t.kt==='THR / bonus',G=S.tx.filter(t=>inR(t,a,b)&&t.t==='M'&&t.tj==='Pendapatan'&&t.sb==='Gaji'&&isPure(t)&&udPocket().includes(t.a)).sort(txCmp),OI=S.tx.filter(t=>inR(t,a,b)&&t.t==='M'&&t.tj==='Pendapatan'&&t.sb==='Gaji'&&!isPure(t)&&udPocket().includes(t.a)&&t.kt!=='Pindah akun').sort(txCmp),use={},P=udPocket();/* G = uang gaji murni (Gaji bulanan, THR / bonus). OI = pemasukan lain (bunga bank, BSU, dividen, penggantian, dll.), dihitung terpisah dari gaji */
  const add=(k,v,t)=>{(use[k]=use[k]||{v:0,L:[]}).v+=v;use[k].L.push([t,v])};
  const rows=S.tx.filter(t=>inR(t,a,b)).sort(txCmp);
  /* pencairan reksadana/saham pribadi yang masuk ke akun pribadi: bisa dipakai lagi untuk setor (pindah reksadana) */
@@ -1126,6 +1126,10 @@ function gajiBulan(a,b){const G=S.tx.filter(t=>inR(t,a,b)&&t.t==='M'&&t.tj==='Pe
   const g1=G[0].d,BOR={},gp=n=>S.acc.find(x=>x.n===n)?.g||'';for(const t of rows){if(t.t==='T'&&t.tu in OLD&&(t.a==='Uang Jasa'||(/Titipan|Dana Riba/.test(gp(t.a))&&/pinjam|tukar/i.test((t.kt||'')+' '+(t.ket||'')))))BOR[t.tu]=(BOR[t.tu]||0)+t.j;const out=t.t==='K'||t.t==='T';if(!out||!(t.a in OLD))continue;const b0=Math.min(BOR[t.a]||0,t.j);if(b0)BOR[t.a]-=b0;if(!OLD[t.a])continue;const c=Math.min(OLD[t.a],t.j-b0);if(c<=0)continue;OLD[t.a]-=c;
    if(t.t==='T'&&t.tu in OLD&&!udParts(t).length){OLD[t.tu]+=c;continue}
    if(t.d<g1||t.ud||t.udSplit)continue;const U=use.Gaji;if(!U)continue;const e=U.L.find(z=>z[0]===t);if(!e)continue;const m=Math.min(c,e[1]);if(m<=0)continue;e[1]-=m;U.v-=m;if(!e[1])U.L.splice(U.L.indexOf(e),1);add('Sisa bulan lalu',m,t)}}
+ /* pemakaian dari uang pemasukan lain: pengeluaran bertanda Gaji yang terjadi setelah pemasukan lain masuk dipindah ke "Lainnya" sebesar pemasukan lain yang tersedia, supaya sisa gaji hanya uang gaji murni */
+ let MV=0;if(OI.length&&use.Gaji){const L=use.Gaji.L.slice().sort((p,q)=>txCmp(p[0],q[0]));let used=0;for(const e of L){const av=OI.filter(o=>o.d<=e[0].d).reduce((p,o)=>p+o.j,0)-used;if(av<=0)continue;const m=Math.min(av,e[1]);if(m<=0)continue;e[1]-=m;use.Gaji.v-=m;used+=m;MV+=m;add('Lainnya',m,e[0])}use.Gaji.L=use.Gaji.L.filter(e=>e[1]>0);
+  /* kalau pemakaian gaji masih melebihi gaji murni, kekurangannya ditutup dari sisa pemasukan lain bulan itu (uang saling menutup dalam satu bulan), pemakaian paling akhir dulu, supaya sisa gaji tidak minus */
+  let ex=Math.min(use.Gaji.v-G.reduce((p,t)=>p+t.j,0),OI.reduce((p,o)=>p+o.j,0)-MV);if(ex>0){for(const e of use.Gaji.L.slice().sort((p,q)=>txCmp(q[0],p[0]))){if(ex<=0)break;const m=Math.min(ex,e[1]);e[1]-=m;use.Gaji.v-=m;ex-=m;MV+=m;add('Lainnya',m,e[0])}use.Gaji.L=use.Gaji.L.filter(e=>e[1]>0)}}
  /* uang gaji yang disimpan (didiamkan) di GoPay Tabungan sampai akhir periode = dialokasikan, bukan sisa */
  const GP='GoPay Tabungan',prevD=ds(new Date(pd(a).getTime()-864e5)),endD=b<today?b:today;
  const grp=n=>S.acc.find(x=>x.n===n)?.g||'',isO=t=>t.t==='T'?(o=>/Titipan/.test(grp(o))||o==='Uang Jasa')(t.a===GP?t.tu:t.a):/Uang Kos|Uang Disan|^Jasa$|Kedai/.test(t.sb);
@@ -1149,12 +1153,12 @@ function gajiBulan(a,b){const G=S.tx.filter(t=>inR(t,a,b)&&t.t==='M'&&t.tj==='Pe
   const nonG=n=>{let v=0;for(const t of inM.filter(t=>onAcc(t,n)).sort(txCmp)){if(G.includes(t))continue;const f=flow(t,n)*t.j;
     if(f>0&&((t.t==='M'&&!isBack(t))||(t.t==='T'&&P.includes(t.a)&&NG.test(t.ket||''))))v+=f;else if(f<0)v=Math.max(0,v+f)}return v};
   const nonIn=inM.reduce((p,t)=>p+((t.t==='M'&&PP.includes(t.a)&&!G.includes(t)&&!isBack(t))||(t.t==='T'&&PP.includes(t.tu)&&!P.includes(t.a))?t.j:0),0);
-  const nonOut=inM.reduce((p,t)=>p+(PP.includes(t.a)?udParts(t).filter(([k,v])=>k!=='Gaji'&&k!=='Sisa bulan lalu').reduce((q,[k,v])=>q+v,0):0),0);
+  const nonOut=inM.reduce((p,t)=>p+(PP.includes(t.a)?udParts(t).filter(([k,v])=>k!=='Gaji'&&k!=='Sisa bulan lalu').reduce((q,[k,v])=>q+v,0):0),0)+MV;
   const nonRet=Math.max(0,nonIn-nonOut-(bal(GP,endD)>0?Math.max(0,owed(endD)-owed(prevD)):0));
   const nw=PP.map(n=>{let v=bal(n,endD)-Math.max(0,bal(n,prevD)-oldU(n));if(n===GP)v-=Math.max(0,owed(endD)-Math.max(0,owed(prevD)-Math.max(0,bal(n,prevD))));v=Math.min(v,bal(n,endD)-nonG(n));/* Rp200 di Dompet sejak 26/08/2025 = uang lama (bukan gaji), tidak pernah dihitung sisa gaji */if(n==='Dompet'&&endD>='2025-08-26')v=Math.min(v,bal(n,endD)-200);return[n,v]}).filter(x=>x[1]>0).sort((p,q)=>q[1]-p[1]);
   r=Math.min(r,Math.max(0,nw.reduce((p,x)=>p+x[1],0)-nonRet));lain=sisa0-r;
   if(sisa0<0)lain=0;for(const[n,v]of nw){if(r<=0)break;const x=Math.min(v,r);loc.push([n,x]);r-=x}}
- return{G,use,simpan,utang,ut,loc,lain}}
+ return{G,OI,use,simpan,utang,ut,loc,lain}}
 /* sisa gaji per bulan (tanpa sisa bulan lalu) dan sisa yang dibawa (hanya untuk menutup bulan yang kurang) */
 function gajiSisa(y,m){const a=y+'-'+String(m+1).padStart(2,'0')+'-01',b=mEnd(y,m),B=gajiBulan(a,b),gj=B.G.reduce((p,t)=>p+t.j,0),u=(B.use.Gaji||{v:0}).v;return{B,gj,u,s:gj-u-B.ut-B.lain}}
 function gajiCarry(y,m){const P=udPocket().filter(n=>n!=='Uang Jasa');let c=S.acc.filter(x=>P.includes(x.n)&&(x.od||'')<='2024-02-01').reduce((p,x)=>p+Math.max(0,+x.o||0),0);for(let yy=2024,mm=1;yy<y||(yy===y&&mm<m);){const x=gajiSisa(yy,mm);c=Math.max(0,c+x.s);const e=mEnd(yy,mm),cap=P.reduce((p,n)=>p+Math.max(0,bal(n,e)),0);c=Math.min(c,cap);mm++;if(mm>11){mm=0;yy++}}return c}
@@ -1188,6 +1192,7 @@ function rep(){LK={};WK={};const P=period(),tree={},C=rangeCtx(P.a,P.b,P.lab);
    const oth=UD_L.filter(k=>k!=='Gaji'&&B.use[k]&&B.use[k].v).map(k=>`<details style="margin:2px 0"><summary class="kv" style="cursor:pointer"><span>${esc(k)} (${B.use[k].L.length} transaksi) ›</span><span class="ac">${rp(B.use[k].v)}</span></summary>${B.use[k].L.slice().sort((p,q)=>txCmp(p[0],q[0])).map(([t,v])=>row(t,v)).join('')}<div class="kv" style="border-top:1px dashed var(--line,#ddd)"><span class="tiny">Jumlah ${B.use[k].L.length} transaksi</span><span class="tiny">${rp(B.use[k].v)}</span></div></details>`).join('');
    const GH=`
    ${B.G.map(t=>`<div class="kv cl" data-tx="${t.id}"><span><b>${t.kt==='Gaji bulanan'?'Gaji masuk':esc(t.kt)}</b> · ${fdate(t.d)} · ${esc(t.a)}</span><span class="up"><b>${rp(t.j)}</b></span></div>`).join('')||'<div class="tiny">Belum ada gaji masuk di periode ini.</div>'}
+   ${B.OI&&B.OI.length?`<details style="margin:2px 0"><summary class="kv" style="cursor:pointer"><span>Pemasukan lain, bukan gaji (${B.OI.length}) ›</span><span class="up">${rp(B.OI.reduce((p,t)=>p+t.j,0))}</span></summary>${B.OI.map(t=>`<div class="kv cl" data-tx="${t.id}"><span>${fdate(t.d)} · ${esc(t.kt)} · ${esc(t.a)}</span><span class="up">${rp(t.j)}</span></div>`).join('')}<div class="tiny">Bunga bank, BSU, dividen, bagi hasil, penggantian, dll. tidak dihitung sebagai gaji. Pemakaiannya masuk ke sumber "Lainnya".</div></details>`:''}
    ${(()=>{const keluar=gj-sisa,inS=B.loc.filter(x=>x[0]).reduce((p,x)=>p+x[1],0),ok=inS===sisa;return B.G.length?`
    <div class="kv"><span><b>Dipakai dari gaji</b> (ketuk untuk rincian)</span><span class="dn"><b>−${rp(keluar)}</b></span></div>
    ${(()=>{const gn=t=>t.iv?(/Saham/.test(t.iv)?'Saham':'Reksadana'):t.tj==='Tabungan'?esc(t.sb):t.t==='T'?(t.tu==='Kantong Uang Riba'||/riba/i.test(t.kt)?'Ganti uang riba':/Randu/.test(t.kt)?(/Pinjam/.test(t.kt)?'Dipinjamkan ke uang lain':'Ganti uang Randu'):/Kos/.test(t.tu||'')?'Ganti uang kos yang terpakai':esc(t.kt)):esc(t.kt);const M={};for(const[t,v]of U.L){const k=gn(t);(M[k]=M[k]||{v:0,L:[]}).v+=v;M[k].L.push([t,v])}return Object.entries(M).sort((p,q)=>q[1].v-p[1].v).map(([k,g])=>`<details style="margin:0"><summary class="kv" style="cursor:pointer;padding-left:10px"><span>${k} (${g.L.length}) ›</span><span class="dn">−${rp(g.v)}</span></summary>${g.L.sort((p,q)=>txCmp(p[0],q[0])).map(([t,v])=>row(t,v)).join('')}</details>`).join('')})()}
