@@ -657,7 +657,7 @@ const clean=f=>{const o={};for(const k in f)if(k!=='title'&&k!=='keep'&&f[k]!==u
 function lacak(f,title){window._prevF={...F};F={...clean(f),title:title||f.title};page=1;go('trx')}
 const flow=(t,a)=>t.iv===a&&t.a!==a?(t.t==='K'?1:t.t==='M'?-1:0):t.t==='T'?(t.tu===a?1:(t.a===a?-1:0)):(t.t==='M'?1:-1);
 /* ================= NAVIGASI ================= */
-const APPV='167';let V='home',charts={};
+const APPV='169';let V='home',charts={};
 const VIEWS=[['home','Beranda','🏠'],['trx','Buku Akun','📒'],['buku','Buku Akun','📒'],['rwy','Buku Akun','📒'],['rep','Laporan','📊'],['mama','Amanah','🤝'],['inv','Investasi','📈'],['plan','Rencana','🎯'],['bud','Anggaran','💰'],['rut','Rutin & Tagihan','🔁'],['rec','Cocokkan Saldo','⚖️'],['warn','Peringatan','⚠️'],['add','Catat','➕'],['jago','Cocokkan Bank','🏦'],['log','Riwayat & Sampah','🕘'],['fix','Perbaikan dari Claude','🛠️'],['guide','Panduan','📖'],['set','Atur','⚙️']];
 const NAV_MORE=['rut','rec','jago','warn','log','fix','guide'];
 function nav(){const cur=VIEWS.find(v=>v[0]===V)||VIEWS[0];$('ttl').textContent=cur[1];
@@ -1087,9 +1087,10 @@ const udSim=(x,y)=>{const A=udW(x),B=udW(y);let n=0;A.forEach(w=>{if(B.has(w))n+
 const UD_TK=new Set();
 const udTukarGaji=x=>{if(x.t!=='T'||!udPocket().includes(x.tu)||!/Titipan/.test(S.acc.find(z=>z.n===x.a)?.g||''))return'';const k=((x.ket||'')+' '+(x.ket2||'')).toLowerCase();if(!/gaji/.test(k)||!/tukar|di ?ganti/.test(k))return'';const pm=BULAN[(+x.d.slice(5,7)+10)%12].toLowerCase();return new RegExp('gaji bulan '+pm).test(k)?'Sisa bulan lalu':'gaji'};
 const udPenc=x=>x.t==='M'&&!(x.sb==='Gaji'&&x.tj==='Pendapatan')&&((x.iv||x.tj==='Tabungan')?!(/Kos Mama/.test(x.iv||'')||x.sb==='Reksadana uang kos mama'):/pencairan (reksa ?dana|saham|deposito|rdn|investasi)|penjualan (saham|reksa ?dana)|jual (saham|reksa ?dana)/i.test((x.ket||'')+' '+(x.kt||'')));/* uang masuk dari pencairan investasi (lewat menu Investasi maupun yang dicatat biasa) */
-function udChain(t){let cur=t;for(let h=0;h<4;h++){const tx=(cur.ket||'')+' '+(cur.kt||'');if(/uang jasa/i.test(tx)&&!/uang masak/i.test(tx))return'Uang jasa';
+function udChain(t){const r=udChain0(t,false);if(r)return r;const q=udChain0(t,true);return q==='Uang jasa'||q==='Uang riba'||(q==='Pencairan investasi'&&t.j>=100000)?q:null}
+function udChain0(t,loose){let cur=t;for(let h=0;h<4;h++){const tx=(cur.ket||'')+' '+(cur.kt||'');if(/uang jasa/i.test(tx)&&!/uang masak/i.test(tx))return'Uang jasa';
   if(cur.a==='Uang Jasa')return'Uang jasa';let up=S.tx.filter(x=>x!==cur&&x!==t&&(x.j>=cur.j&&x.j-cur.j<=Math.max(5,cur.j*0.001))&&(x.t==='T'?x.tu===cur.a:x.a===cur.a&&x.t==='M')&&x.d<=cur.d&&(pd(cur.d)-pd(x.d))/864e5<=3).sort((p,q)=>udSim(q,cur)-udSim(p,cur)||(p.j===cur.j?0:1)-(q.j===cur.j?0:1)||txCmp(q,p))[0];
-  if(!up&&cur===t&&cur.j>=50000){const Z=S.tx.filter(x=>x!==t&&x.t==='M'&&x.a===cur.a&&x.j>=cur.j&&x.d<=cur.d&&(pd(cur.d)-pd(x.d))/864e5<=3&&(x.iv||x.tj==='Tabungan'||udPenc(x)));if(Z.length===1&&udPenc(Z[0]))return'Pencairan investasi'}/* pencairan investasi yang lebih besar dari pengeluaran (sisanya dipakai untuk hal lain): hanya jika asalnya satu-satunya */
+  if(!up&&loose&&t.j>=40000&&t.d>='2026-01-01'&&cur.j>=5000){const Z=S.tx.filter(x=>x!==cur&&x!==t&&x.j>=cur.j&&(x.t==='T'?x.tu===cur.a:x.a===cur.a&&x.t==='M')&&x.d<=cur.d&&(pd(cur.d)-pd(x.d))/864e5<=3).sort((p,q)=>p.j-q.j||txCmp(q,p));up=Z[0]||null}/* satu uang masuk yang lebih besar (mis. biaya top up) atau yang dipecah jadi beberapa pengeluaran: dilacak ke uang masuk terkecil yang cukup */
   if(!up)return null;{const tg=udTukarGaji(up);if(tg){UD_TK.add(t.id);return tg==='gaji'?null:tg}}if(up.t==='M'){if(udPenc(up))return'Pencairan investasi';if(up.iv)return/Kos Mama/.test(up.iv)?'Uang kos':'Pencairan investasi';if(up.tj==='Tabungan')return up.sb==='Reksadana uang kos mama'?'Uang kos':'Pencairan investasi';if(up.sb==='Jasa')return'Uang jasa';if(up.sb==='Gaji'&&/Hasil investasi/.test(up.kt))return'Lainnya';if(up.sb==='Uang Kos Mama')return'Uang kos';if(up.sb==='Uang Disan')return'Uang Disan';return null}
   cur=up;if(!udPocket().includes(cur.a)){const g=S.acc.find(x=>x.n===cur.a)?.g||'';return g==='Dana Riba'?'Uang riba':/Titipan Mama/.test(g)?'Uang kos':g==='Titipan Disan'?'Uang Disan':null}}return null}
 /* sumber dari riwayat investasi (kolom "Sumber" di file portofolio) */
@@ -1257,6 +1258,9 @@ function srcCard(P,GH){const a=P.a,b=P.b,e=b<today?b:today,prev=ds(new Date(pd(a
   ${JO.length?`<div class="tiny">Uang jasa yang masuk langsung ke akun lain: ${JO.map(t=>fdate(t.d)+' '+esc(t.a)+' '+rp(t.j)).join(', ')}.</div>`:''}
   <div class="tiny">Uang jasa dihitung menurut pemiliknya sejak 01/01/2025: jasa masuk − yang benar-benar dipakai (catatan "uang dari") − yang dipindah ke Dompet, ditabung/diinvestasikan, atau dipinjamkan (sesuai keterangan). Tukar/pinjam ke uang lain tidak dihitung dipakai, dan pindah uang tidak ditampilkan.</div>`)})()}`;
  for(const[n,N]of T)h+=TR(n,N);
+ {const sb=N=>N.reduce((p,n)=>p+bal(n,e),0),SE0=jasaSer(),jv=e<'2025-01-01'?Math.max(0,bal('Uang Jasa',e)):((SE0[e.slice(0,7)]||{}).sisa||0);
+  const base={'Gaji':gs,'Pemasukan lain':Math.max(0,(B.OI||[]).reduce((p,t)=>p+t.j,0)-((B.use.Lainnya||{v:0}).v)),'Uang jasa':jv,'Uang kos':sb(T[0][1]),'Uang Disan':sb(T[1][1]),'Uang riba':sb(T[2][1])};
+  h+=adjBlock(e,base,[...new Set([...udPocket(),...G('Titipan Mama'),...G('Titipan Disan'),...G('Dana Riba'),'Reksadana Dana Uang Kos Mama'])])}
  return h+`<div class="tiny">Gaji dihitung per periode ini (sisa periode lalu tidak ikut). Uang jasa dihitung menurut pemiliknya sejak 01/01/2025. Uang kos, uang Disan & uang riba: sisa lalu + masuk − dipakai (± pinjam/ganti dengan uang lain) = saldo akunnya. Pindah uang antar akun tidak ditampilkan. Ketuk tiap baris untuk rinciannya.</div>`}
 
 /* uang jasa per bulan sejak 01/01/2025 (menurut pemiliknya) */
@@ -1269,6 +1273,29 @@ let JS_C=null;function jasaSer(){const sig=S.tx.length+':'+S.next+':'+(S.tx[S.tx
   let sisa=aw+M-U-G;const ub=Math.max(0,bal('Uang Jasa',b<today?b:today));let bp=sisa-ub;
   out[k]={aw,M,U,G,sisa,ub,bp};aw=sisa;pbp=bp;m++;if(m>11){m=0;y++}}
  JS_C={sig,v:out};return out}
+
+/* Hitunganku: penyesuaian sisa per sumber buatan sendiri. Disimpan terpisah (S.udAdj), tidak mengubah transaksi, saldo, atau buku akun. Penyesuaian ikut dibawa ke bulan-bulan berikutnya. */
+const ADJ_K=['Gaji','Pemasukan lain','Uang jasa','Uang kos','Uang Disan','Uang riba'];
+const adjSum=(k,m)=>(S.udAdj||[]).filter(x=>x.k===k&&x.m<=m).reduce((p,x)=>p+x.v,0);
+let ADJ_X=null;
+function adjBlock(e,base,accs){const m=e.slice(0,7);ADJ_X={e,m,base};let tot=0;
+ const rows=ADJ_K.map(k=>{const b=Math.round(base[k]||0),ad=adjSum(k,m),fin=b+ad;tot+=fin;return`<div class="kv"><span><b>${k}</b><div class="tiny">Hitungan aplikasi ${rp(b)}${ad?' · penyesuaianmu '+(ad>0?'+':'−')+rp(Math.abs(ad)):''}</div></span><span><b>${rp(fin)}</b> <button class="b sm" data-adj="${esc(k)}">Atur</button></span></div>`}).join('');
+ const bk=accs.reduce((p,n)=>p+bal(n,e),0),df=Math.round(tot-bk);
+ return`<details style="border-top:1px solid var(--line,#ddd);padding-top:4px;margin-top:6px"><summary style="cursor:pointer"><b>✏️ Hitunganku</b> <span class="tiny">(angka sendiri, tidak mengubah buku akun) ›</span></summary><div style="padding:2px 0 6px 10px">${rows}
+ <div class="kv" style="border-top:1px solid var(--line,#ddd)"><span><b>Jumlah semua sisa akhir</b></span><span><b>${rp(tot)}</b></span></div>
+ <div class="kv"><span>Total saldo di buku akun (akun pribadi, uang jasa, titipan, riba)</span><span>${rp(bk)}</span></div>
+ <div class="kv"><span>Selisih</span><span class="${df?'dn':'up'}"><b>${df?(df>0?'+':'−')+rp(Math.abs(df)):'✅ Sama'}</b></span></div>
+ <div class="tiny">Angka di sini hanya hitunganmu sendiri. Saldo akun, transaksi, dan laporan lain tidak berubah. Penyesuaian ikut dibawa ke bulan berikutnya. Selisih hanya ditampilkan, tidak dikoreksi otomatis.</div></div></details>`}
+function adjOpen(k){const X=ADJ_X;if(!X)return;const m=X.m,b=Math.round(X.base[k]||0),ad=adjSum(k,m),L=(S.udAdj||[]).filter(x=>x.k===k).sort((p,q)=>p.m<q.m?-1:1);
+ sheet(`<h3>Atur sisa · ${esc(k)}</h3><div class="tiny">Hitungan aplikasi ${rp(b)}${ad?' · penyesuaian sebelumnya '+(ad>0?'+':'−')+rp(Math.abs(ad)):''} · sisa akhir sekarang <b>${rp(b+ad)}</b> (sampai ${esc(m)}).</div>
+ <div class="fl" style="margin-top:8px"><label class="lb w2">Jenis<select id="adjJ"><option value="set">Tetapkan sisa akhir menjadi…</option><option value="plus">Tambah sebesar…</option><option value="min">Kurangi sebesar…</option></select></label>
+ <label class="lb w2">Nominal (Rp)<input type="number" inputmode="numeric" id="adjV" placeholder="0"></label><label class="lb w2">Catatan<input id="adjC" placeholder="mis. uang BSU sudah dipakai beli sepatu"></label></div>
+ <button class="b p" style="width:100%;margin-top:8px" id="adjS">Simpan penyesuaian</button>
+ ${L.length?'<h4>Penyesuaian yang tersimpan</h4>'+L.map(x=>`<div class="kv"><span>${esc(x.m)} · ${esc(x.c||'tanpa catatan')}</span><span>${x.v>0?'+':'−'}${rp(Math.abs(x.v))} <button class="b sm d" data-adjdel="${x.id}">Hapus</button></span></div>`).join(''):''}`,()=>{
+  $('adjS').onclick=()=>{const v=Math.round(+$('adjV').value);if(!isFinite(v)||$('adjV').value==='')return toast('Isi nominalnya dulu');const j=$('adjJ').value;const d=j==='set'?v-(b+ad):j==='plus'?v:-v;if(!d)return toast('Tidak ada perubahan');
+   S.udAdj=S.udAdj||[];S.udAdj.push({id:Date.now(),m,k,v:d,c:($('adjC').value.trim()||(j==='set'?'ditetapkan menjadi '+rp(v):''))});save();closeSheet();go(V)};
+  document.querySelectorAll('[data-adjdel]').forEach(bt=>bt.onclick=()=>{if(!confirm('Hapus penyesuaian ini?'))return;S.udAdj=(S.udAdj||[]).filter(x=>String(x.id)!==bt.dataset.adjdel);save();closeSheet();go(V)})})}
+document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('[data-adj]');if(t){ev.preventDefault();ev.stopPropagation();adjOpen(t.dataset.adj)}},true);
 const DISAN_JEJAK=[["09/12/2025", "Bank Mandiri · kk Lisa", 100000, "10/12/2025 tarik tunai → diberikan (Belanja disan)"], ["15/12/2025", "Bank Mandiri · kk Lisa", 100000, "17/12/2025 dikembalikan ke kk Lisa (diminta orang tua Edo)"], ["28/01/2026", "Uang kos mama dipinjam kk Lisa", 100000, "28/01/2026 tarik tunai → diberikan (kk Lisa mengganti uang kos 02/02/2026)"], ["05/02/2026", "Bank Mandiri · kk Lisa", 100000, "11/02/2026 tarik tunai → 15/02/2026 diberikan"], ["13/02/2026", "Bank Mandiri · kk Lisa", 100000, "Tertahan di Bank Mandiri → 11/03/2026 tarik ke Uang Disan → 16/03/2026 dipinjam untuk zakat fitrah → diganti 18/03/2026 (Disti Rp50.000) & 08/04/2026 (Rp50.000) → 06/05/2026 dipinjam untuk uang masak → diganti 11/05/2026 → 19/05/2026 diberikan (bagian dari Rp250.000)"], ["23/02/2026", "Uang kos mama dipinjam kk Lisa", 100000, "23/02/2026 tarik tunai → 24/02/2026 diambil Disan (kk Lisa mengganti uang kos 02/03/2026)"], ["02/03/2026", "Bank Mandiri · kk Lisa (bagian dari Rp550.000)", 100000, "03/03/2026 tarik tunai → diberikan"], ["13/03/2026", "Bank Mandiri · THR kk Lisa", 600000, "14/03/2026 tarik tunai → diberikan"], ["01/04/2026", "Bank Mandiri · kk Lisa", 200000, "02/04/2026 tarik tunai Rp100.000 → diberikan; 08/04/2026 tarik tunai Rp100.000 → Uang Disan → 10/04/2026 diberikan"], ["05/05/2026", "Bank Mandiri · kk Lisa (perbaikan HP)", 150000, "11/05/2026 ke Uang Disan → 19/05/2026 diberikan (bagian dari Rp250.000)"], ["05/06/2026", "Bank Mandiri · kk Lisa (uang sekolah)", 500000, "05/06/2026 diberikan pakai Uang Kos Mama Cash (ditukar tf)"], ["10/07/2026", "Bank Mandiri · kk Lisa", 150000, "11/07/2026 diberikan pakai Uang Jasa (ditukar tf)"], ["16/07/2026", "Bank Mandiri · kk Lisa", 100000, "16/07/2026 tarik tunai → diberikan"], ["03/08/2026", "Bank Mandiri · kk Lisa", 150000, "05/08/2026 diberikan pakai Uang Kos Mama Cash (dipinjam)"], ["14/08/2026", "Bank Mandiri · kk Lisa", 150000, "15/08/2026 diberikan (tukar tf dengan uang tunai)"], ["01/09/2026 + 06/09/2026", "Bank Mandiri · kk Lisa", 400000, "04/09/2026 tarik Rp300.000 → diberikan Rp150.000; 06/09/2026 tambah Rp100.000 dari dompet → diberikan Rp250.000 (beli celana)"]];
 /* ================= AMANAH (UANG MAMA, KOS, DISAN, RIBA) ================= */
 let MY=new Date().getFullYear(),MT='mama';
