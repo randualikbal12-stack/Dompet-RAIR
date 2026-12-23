@@ -657,7 +657,7 @@ const clean=f=>{const o={};for(const k in f)if(k!=='title'&&k!=='keep'&&f[k]!==u
 function lacak(f,title){window._prevF={...F};F={...clean(f),title:title||f.title};page=1;go('trx')}
 const flow=(t,a)=>t.iv===a&&t.a!==a?(t.t==='K'?1:t.t==='M'?-1:0):t.t==='T'?(t.tu===a?1:(t.a===a?-1:0)):(t.t==='M'?1:-1);
 /* ================= NAVIGASI ================= */
-const APPV='171';let V='home',charts={};
+const APPV='172';let V='home',charts={};
 const VIEWS=[['home','Beranda','🏠'],['trx','Buku Akun','📒'],['buku','Buku Akun','📒'],['rwy','Buku Akun','📒'],['rep','Laporan','📊'],['mama','Amanah','🤝'],['inv','Investasi','📈'],['plan','Rencana','🎯'],['bud','Anggaran','💰'],['rut','Rutin & Tagihan','🔁'],['rec','Cocokkan Saldo','⚖️'],['warn','Peringatan','⚠️'],['add','Catat','➕'],['jago','Cocokkan Bank','🏦'],['log','Riwayat & Sampah','🕘'],['fix','Perbaikan dari Claude','🛠️'],['guide','Panduan','📖'],['set','Atur','⚙️']];
 const NAV_MORE=['rut','rec','jago','warn','log','fix','guide'];
 function nav(){const cur=VIEWS.find(v=>v[0]===V)||VIEWS[0];$('ttl').textContent=cur[1];
@@ -1178,7 +1178,7 @@ function arusPribadi(a,b,P){P=P||S.acc.filter(x=>x.g==='Pribadi'||x.g==='Investa
  const g=k=>G[k]||{v:0,ids:[]};return{open,close,g,prev}}
 function rep(){LK={};WK={};const P=period(),tree={},C=rangeCtx(P.a,P.b,P.lab);
  for(const t of S.tx){if(!inR(t,P.a,P.b)||t.tj==='Pindah Uang')continue;const x=tree[t.tj]=tree[t.tj]||{v:0,s:{}},y=x.s[t.sb]=x.s[t.sb]||{v:0,k:{}};
-  const sg=t.tj==='Tabungan'?(t.t==='K'?1:-1):isRefund(t)?-1:1;x.v+=t.j*sg;y.v+=t.j*sg;y.k[t.kt]=(y.k[t.kt]||0)+t.j*sg}
+  const sg=t.tj==='Tabungan'?(t.t==='K'?1:-1):isRefund(t)?-1:1;x.v+=t.j*sg;y.v+=t.j*sg;y.k[t.kt]=(y.k[t.kt]||0)+t.j*sg;if(t.tj==='Tabungan'){const I=y.i=y.i||{},q=I[t.kt]=I[t.kt]||{},z=q[t.iv||t.sb]=q[t.iv||t.sb]||{v:0,ids:[]};z.v+=t.j*sg;z.ids.push(t.id)}}
  const rw=(cls,lbl,v,f,ttl)=>`<div class="row ${cls}" data-x="${WKs({...f,from:P.a,to:P.b},ttl+' · '+P.lab)}"><div class="l">${lbl}</div><div class="r">${rp(v)}</div><span class="chev">›</span></div>`;
  const d=pd(RP.d),ML=[];for(let i=11;i>=0;i--){const dd=new Date(d.getFullYear(),d.getMonth()-i,1);ML.push({y:dd.getFullYear(),m:dd.getMonth(),a:ds(dd),b:mEnd(dd.getFullYear(),dd.getMonth())})}
  const MR=ML.map(x=>({...x,inc:income(x.a,x.b),exp:expense(x.a,x.b)+tabNet(x.a,x.b)}));
@@ -1216,9 +1216,8 @@ function rep(){LK={};WK={};const P=period(),tree={},C=rangeCtx(P.a,P.b,P.lab);
 
  <div class="card tree"><h3>Rincian (ketuk untuk asal-usulnya)</h3>${['Pendapatan','Pengeluaran','Tabungan'].map(tj=>{const x=tree[tj];if(!x)return'';
   return rw('n0',tj==='Tabungan'?'Tabungan bersih (semua)':tj,x.v,{tj},tj)+Object.entries(x.s).sort((a,b)=>b[1].v-a[1].v).map(([sb,y])=>
-   rw('n1',esc(sb),y.v,{tj,sb},sb)+Object.entries(y.k).sort((a,b)=>b[1]-a[1]).map(([kt,v])=>rw('n2',esc(kt),v,{tj,sb,kt},sb+' › '+kt)).join('')).join('')}).join('')||'<div class="empty">Tidak ada transaksi</div>'}
+   rw('n1',esc(sb),y.v,{tj,sb},sb)+Object.entries(y.k).sort((a,b)=>b[1]-a[1]).map(([kt,v])=>rw('n2',esc(kt),v,{tj,sb,kt},sb+' › '+kt)+(y.i&&y.i[kt]?Object.entries(y.i[kt]).sort((p,q)=>Math.abs(q[1].v)-Math.abs(p[1].v)).map(([n,z])=>`<div class="row n3" style="padding-left:42px;font-size:12px;color:var(--tx2)" data-l="${LKs({ids:z.ids,title:esc(n)+' · '+kt+' · '+P.lab})}"><div class="l">${esc(n.replace(/^Reksadana /,''))}</div><div class="r">${rp(z.v)}</div><span class="chev">›</span></div>`).join('')+(kt==='Dicairkan'&&sb==='Reksadana'?pencUntuk(P,Math.abs(v)):''):'')).join('')).join('')}).join('')||'<div class="empty">Tidak ada transaksi</div>'}
   <div class="tiny">Tabungan: angka positif = uang disetor ke tabungan/investasi; negatif = dicairkan. Baris "Tabungan bersih (semua)" termasuk reksadana uang kos mama.</div></div>
- ${pencCard(P,tree)}
  <div class="card"><h3>Pendapatan vs pengeluaran 12 bulan</h3><div class="ch"><canvas id="c1"></canvas></div>
   <div class="tw" style="margin-top:8px"><table><tr><th>Bulan</th><th class="n">Pendapatan</th><th class="n">Pengeluaran</th><th class="n">Selisih</th></tr>
   ${MR.slice().reverse().map(x=>{const c=rangeCtx(x.a,x.b,BULAN[x.m]+' '+x.y);return`<tr class="cl"><td>${BLN[x.m]} ${String(x.y).slice(2)}</td><td class="n up">${X(rp(x.inc),...c.fI)}</td><td class="n dn">${X(rp(x.exp),...c.fE)}</td><td class="n">${X(rp(x.inc-x.exp),...c.fS)}</td></tr>`}).join('')}</table></div></div>`;
@@ -1299,14 +1298,9 @@ function adjOpen(k){const X=ADJ_X;if(!X)return;const m=X.m,b=Math.round(X.base[k
 document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('[data-adj]');if(t){ev.preventDefault();ev.stopPropagation();adjOpen(t.dataset.adj)}},true);
 
 /* ringkasan setelah pencairan/setoran investasi + daftar pengeluaran yang dibayar dari pencairan */
-function pencCard(P,tree){const g=tp=>sum(t=>t.tj==='Tabungan'&&inR(t,P.a,P.b)&&!isKosRd(t)&&t.t===tp),cair=g('M'),setor=g('K');
- const L=[];let tot=0;for(const t of S.tx.filter(t=>inR(t,P.a,P.b)&&t.d<=today&&t.tj==='Pengeluaran').sort(txCmp)){let m=0;for(const[k,x]of udParts(t))if(k==='Pencairan investasi')m+=x;if(m>0){L.push([t,m]);tot+=m}}
- if(!cair&&!setor&&!L.length)return'';
- return`<div class="card"><h3>Investasi (terpisah dari pendapatan)</h3>
- <div class="kv"><span>Pencairan investasi (reksadana, dll.)</span><span class="up">${rp(cair)}</span></div>
- <div class="kv"><span>Disetor ke investasi</span><span class="dn">${rp(setor)}</span></div>
- <div class="tiny">Angka dari catatanmu, tidak dijumlahkan ke pendapatan. Reksadana uang kos mama tidak termasuk.</div>
- ${L.length?`<details style="margin-top:6px"><summary class="kv" style="cursor:pointer"><span><b>Pengeluaran yang dibayar dari pencairan investasi ›</b></span><span>${rp(tot)}</span></summary>${L.map(([t,m])=>`<div class="kv cl" data-tx="${t.id}"><span>${fdate(t.d)} · ${esc((t.ket||t.kt).slice(0,60))}<div class="tiny">${esc(t.sb)} › ${esc(t.kt)}</div></span><span class="dn">${rp(m)}</span></div>`).join('')}</details>`:''}</div>`}
+function pencUntuk(P,cair){const L=[];let tot=0;for(const t of S.tx.filter(t=>inR(t,P.a,P.b)&&t.d<=today&&t.tj==='Pengeluaran').sort(txCmp)){let m=0;for(const[k,x]of udParts(t))if(k==='Pencairan investasi')m+=x;if(m>0){L.push([t,m]);tot+=m}}
+ if(!L.length)return'';const sisa=cair-tot;
+ return`<div style="padding:2px 0 6px 42px;font-size:12px"><div class="tiny"><b>Dipakai untuk:</b></div>${L.map(([t,m])=>`<div class="kv cl" data-tx="${t.id}"><span>${fdate(t.d)} · ${esc((t.ket||t.kt).slice(0,40))}<div class="tiny">${esc(t.sb)} › ${esc(t.kt)}</div></span><span>${rp(m)}</span></div>`).join('')}${sisa>0?`<div class="kv"><span class="tiny">Belum terpakai (masih jadi uang / sisa)</span><span>${rp(sisa)}</span></div>`:''}</div>`}
 const DISAN_JEJAK=[["09/12/2025", "Bank Mandiri · kk Lisa", 100000, "10/12/2025 tarik tunai → diberikan (Belanja disan)"], ["15/12/2025", "Bank Mandiri · kk Lisa", 100000, "17/12/2025 dikembalikan ke kk Lisa (diminta orang tua Edo)"], ["28/01/2026", "Uang kos mama dipinjam kk Lisa", 100000, "28/01/2026 tarik tunai → diberikan (kk Lisa mengganti uang kos 02/02/2026)"], ["05/02/2026", "Bank Mandiri · kk Lisa", 100000, "11/02/2026 tarik tunai → 15/02/2026 diberikan"], ["13/02/2026", "Bank Mandiri · kk Lisa", 100000, "Tertahan di Bank Mandiri → 11/03/2026 tarik ke Uang Disan → 16/03/2026 dipinjam untuk zakat fitrah → diganti 18/03/2026 (Disti Rp50.000) & 08/04/2026 (Rp50.000) → 06/05/2026 dipinjam untuk uang masak → diganti 11/05/2026 → 19/05/2026 diberikan (bagian dari Rp250.000)"], ["23/02/2026", "Uang kos mama dipinjam kk Lisa", 100000, "23/02/2026 tarik tunai → 24/02/2026 diambil Disan (kk Lisa mengganti uang kos 02/03/2026)"], ["02/03/2026", "Bank Mandiri · kk Lisa (bagian dari Rp550.000)", 100000, "03/03/2026 tarik tunai → diberikan"], ["13/03/2026", "Bank Mandiri · THR kk Lisa", 600000, "14/03/2026 tarik tunai → diberikan"], ["01/04/2026", "Bank Mandiri · kk Lisa", 200000, "02/04/2026 tarik tunai Rp100.000 → diberikan; 08/04/2026 tarik tunai Rp100.000 → Uang Disan → 10/04/2026 diberikan"], ["05/05/2026", "Bank Mandiri · kk Lisa (perbaikan HP)", 150000, "11/05/2026 ke Uang Disan → 19/05/2026 diberikan (bagian dari Rp250.000)"], ["05/06/2026", "Bank Mandiri · kk Lisa (uang sekolah)", 500000, "05/06/2026 diberikan pakai Uang Kos Mama Cash (ditukar tf)"], ["10/07/2026", "Bank Mandiri · kk Lisa", 150000, "11/07/2026 diberikan pakai Uang Jasa (ditukar tf)"], ["16/07/2026", "Bank Mandiri · kk Lisa", 100000, "16/07/2026 tarik tunai → diberikan"], ["03/08/2026", "Bank Mandiri · kk Lisa", 150000, "05/08/2026 diberikan pakai Uang Kos Mama Cash (dipinjam)"], ["14/08/2026", "Bank Mandiri · kk Lisa", 150000, "15/08/2026 diberikan (tukar tf dengan uang tunai)"], ["01/09/2026 + 06/09/2026", "Bank Mandiri · kk Lisa", 400000, "04/09/2026 tarik Rp300.000 → diberikan Rp150.000; 06/09/2026 tambah Rp100.000 dari dompet → diberikan Rp250.000 (beli celana)"]];
 /* ================= AMANAH (UANG MAMA, KOS, DISAN, RIBA) ================= */
 let MY=new Date().getFullYear(),MT='mama';
