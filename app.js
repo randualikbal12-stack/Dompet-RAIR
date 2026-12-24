@@ -661,7 +661,7 @@ const clean=f=>{const o={};for(const k in f)if(k!=='title'&&k!=='keep'&&f[k]!==u
 function lacak(f,title){window._prevF={...F};F={...clean(f),title:title||f.title};page=1;go('trx')}
 const flow=(t,a)=>t.iv===a&&t.a!==a?(t.t==='K'?1:t.t==='M'?-1:0):t.t==='T'?(t.tu===a?1:(t.a===a?-1:0)):(t.t==='M'?1:-1);
 /* ================= NAVIGASI ================= */
-const APPV='181';let V='home',charts={};
+const APPV='182';let V='home',charts={};
 const VIEWS=[['home','Beranda','🏠'],['trx','Buku Akun','📒'],['buku','Buku Akun','📒'],['rwy','Buku Akun','📒'],['rep','Laporan','📊'],['mama','Amanah','🤝'],['inv','Investasi','📈'],['plan','Rencana','🎯'],['bud','Anggaran','💰'],['rut','Rutin & Tagihan','🔁'],['rec','Cocokkan Saldo','⚖️'],['warn','Peringatan','⚠️'],['add','Catat','➕'],['jago','Cocokkan Bank','🏦'],['log','Riwayat & Sampah','🕘'],['fix','Perbaikan dari Claude','🛠️'],['guide','Panduan','📖'],['set','Atur','⚙️']];
 const NAV_MORE=['rut','rec','jago','warn','log','fix','guide'];
 function nav(){const cur=VIEWS.find(v=>v[0]===V)||VIEWS[0];$('ttl').textContent=cur[1];
@@ -912,7 +912,7 @@ function detail(id){const t=byId(id);if(!t)return;const inv=invLinks(id);
  ${refBtn(t)}
  ${t.t==='M'&&t.sb==='Uang Kos Mama'&&t.kt==='Uang kos anak kos'?`<button class="b" id="baruT" style="width:100%;margin-top:6px">🆕 ${t.baru?'Hapus tanda penghuni baru':'Tandai penghuni baru (pembayaran pertama)'}</button>`:''}
  <button class="b" id="wrnT" style="width:100%;margin-top:6px">⚠️ ${t.cek?'Ubah / hapus':'Tambah'} peringatan</button>`,()=>{refBind(t);if($('baruT'))$('baruT').onclick=()=>{if(t.baru)delete t.baru;else t.baru=1;save();closeSheet();go(V)};if(t.foto)fotoView(id);$('wrnT').onclick=()=>warnEdit(id,()=>{closeSheet();go(V)});$('rutT').onclick=()=>rutForm(null,t);
- $('edT').onclick=()=>{if(appInv(id))return alert('Ini transaksi investasi yang dicatat lewat Catat › Investasi. Untuk mengubahnya, hapus transaksi ini lalu catat ulang, supaya data investasinya ikut benar.');closeSheet();EDIT=id;TPL=null;go('add')};
+ $('edT').onclick=()=>{if(appInv(id)){const t0=byId(id);if(t0&&t0.tj==='Tabungan'&&t0.t!=='T'&&(S.inv.rd.some(e=>e.tx===id&&!e.pindah)||S.inv.saham.some(e=>e.tx===id&&e.jenis==='Dividen')))return editInv(id)}if(appInv(id))return alert('Ini transaksi investasi yang dicatat lewat Catat › Investasi. Untuk mengubahnya, hapus transaksi ini lalu catat ulang, supaya data investasinya ikut benar.');closeSheet();EDIT=id;TPL=null;go('add')};
  $('delT').onclick=()=>{if(!confirm('Hapus transaksi ini?'+(appInv(id)?' Data investasi yang terkait juga ikut dihapus.':'')))return;const extra=unlinkInv(id);S.tx=S.tx.filter(x=>x.id!==id&&!extra.includes(x.id));if(t.foto)fotoDel(id).catch(()=>{});save();closeSheet();go(V)}})}
 
 /* ================= BUKU AKUN (per akun per bulan, saldo berjalan) ================= */
@@ -1066,6 +1066,14 @@ function buku(){if(BA.a==='📈 Investasi · Uang riba (bunga & dividen)')BA.a=R
  const setM=d=>{BA.m=ds(d).slice(0,7);buku()};
  $('baA').onchange=e=>{if(e.target.value==='__new'){const v=prompt('Nama buku riwayat baru:');if(v&&v.trim()){const b={id:'b'+Date.now(),n:v.trim(),rule:null,add:[],rem:[]};bukuR().push(b);BA.a=RBK(b);save()}buku();return}BA.a=e.target.value;buku()};$('baM').onchange=e=>{if(e.target.value){BA.m=e.target.value;buku()}};
  jbMark();$('baP').onclick=()=>setM(new Date(y,mm-2,1));$('baN').onclick=()=>setM(new Date(y,mm,1));$('bkDaftar').onclick=()=>go('trx');$('bkRwy').onclick=()=>go('rwy')}
+
+/* ubah transaksi investasi (tanggal, jumlah, keterangan) tanpa hapus-catat ulang; halaman Investasi ikut diperbarui */
+function editInv(id){const t=byId(id);if(!t)return;const dm=t.d.split('-').reverse().join('/');
+ const a=prompt('Tanggal (dd/mm/yyyy):',dm);if(a===null)return;const m=a.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(!m)return alert('Format tanggal harus dd/mm/yyyy.');
+ const nd=m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');if(isNaN(pd(nd)))return alert('Tanggal tidak valid.');
+ const b=prompt('Jumlah (Rp):',String(t.j));if(b===null)return;const nj=Math.round(+String(b).replace(/[^\d]/g,''));if(!(nj>0))return alert('Jumlah tidak valid.');
+ const c=prompt('Keterangan:',t.ket||'');if(c===null)return;
+ t.d=nd;t.j=nj;t.ket=c.trim()||t.ket;syncInv(t);save();closeSheet();alert('Tersimpan ✓ — halaman Investasi ikut diperbarui.');go(V)}
 /* ================= LAPORAN ================= */
 let RP={m:'bulan',d:today};
 function period(){const d=pd(RP.d),y=d.getFullYear(),m=d.getMonth();
