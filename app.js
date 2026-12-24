@@ -661,7 +661,7 @@ const clean=f=>{const o={};for(const k in f)if(k!=='title'&&k!=='keep'&&f[k]!==u
 function lacak(f,title){window._prevF={...F};F={...clean(f),title:title||f.title};page=1;go('trx')}
 const flow=(t,a)=>t.iv===a&&t.a!==a?(t.t==='K'?1:t.t==='M'?-1:0):t.t==='T'?(t.tu===a?1:(t.a===a?-1:0)):(t.t==='M'?1:-1);
 /* ================= NAVIGASI ================= */
-const APPV='180';let V='home',charts={};
+const APPV='181';let V='home',charts={};
 const VIEWS=[['home','Beranda','🏠'],['trx','Buku Akun','📒'],['buku','Buku Akun','📒'],['rwy','Buku Akun','📒'],['rep','Laporan','📊'],['mama','Amanah','🤝'],['inv','Investasi','📈'],['plan','Rencana','🎯'],['bud','Anggaran','💰'],['rut','Rutin & Tagihan','🔁'],['rec','Cocokkan Saldo','⚖️'],['warn','Peringatan','⚠️'],['add','Catat','➕'],['jago','Cocokkan Bank','🏦'],['log','Riwayat & Sampah','🕘'],['fix','Perbaikan dari Claude','🛠️'],['guide','Panduan','📖'],['set','Atur','⚙️']];
 const NAV_MORE=['rut','rec','jago','warn','log','fix','guide'];
 function nav(){const cur=VIEWS.find(v=>v[0]===V)||VIEWS[0];$('ttl').textContent=cur[1];
@@ -1655,13 +1655,14 @@ $('asb').onchange=()=>{syncTj();fillKt()};$('akt').onchange=ktPick;$('aa').oncha
   const rid=P&&P.rutin||t&&t.rutin;if(rid)o.rutin=rid;const fl=$('afoto').files[0];
   {const ck=[...document.querySelectorAll('#rbpick input:checked')].map(x=>+x.value);if(o.kt==='Ganti uang riba'&&ck.length&&$('rbpick').style.display!=='none')o.utk=ck;else{delete o.utk;if(t)delete t.utk}}
   if(tp==='T'&&(o.a===RIBA||o.tu===RIBA)&&/^(Pindah antar akun sendiri|Belum dikategorikan)$/.test(o.kt)&&!/bunga|pajak|dividen/i.test(o.ket||'')){if(!confirm(o.a===RIBA?'Uang keluar dari Kantong Uang Riba tapi kategorinya umum.\n\nOK = simpan tetap umum (utang riba TIDAK bertambah).\nBatal = kembali dan pilih kategori "Pinjam dari uang riba".':'Uang masuk ke Kantong Uang Riba tapi kategorinya umum.\n\nOK = simpan tetap umum (utang riba TIDAK berkurang).\nBatal = kembali dan pilih kategori "Ganti uang riba".'))return}
+  if(tp==='M'&&o.tj!=='Tabungan'&&!o.iv&&/pencairan (reksa ?dana|saham|deposito|investasi)|jual reksa ?dana/i.test(o.ket||'')){const IV=S.acc.filter(x=>x.g==='Investasi').map(x=>x.n),pk=prompt('Ini pencairan investasi? Ketik nomor investasinya supaya tercatat sebagai Tabungan - Dicairkan (kosongkan / Batal kalau bukan):\n'+IV.map((x,i)=>(i+1)+'. '+x).join('\n'));const nn=+pk;if(nn>=1&&nn<=IV.length){const nm=IV[nn-1];o.tj='Tabungan';o.kt='Dicairkan';o.iv=nm;o.sb=/Kos Mama/i.test(nm)?'Reksadana uang kos mama':(/^Reksadana/.test(nm)?'Reksadana':/Deposito/.test(nm)?'Deposito':'Saham');if(o.cek&&/kategori belum diisi/.test(o.cek))o.cek=''}}
   if(tp==='T'&&o.kt==='Belum dikategorikan')o.kt='Pindah antar akun sendiri';
   /* pindah akun: kalau pasangannya sudah tercatat sendiri di akun lain (mis. sama-sama ditambahkan dari PDF bank), gabungkan supaya tidak dobel */
   if(tp==='T'){const dd=(x,y)=>Math.abs(Math.round((pd(y)-pd(x))/864e5)),lone=x=>x!==t&&x.t!=='T'&&x.j===j&&dd(x.d,d)<=3&&(x.kt==='Belum dikategorikan'||isUnpair(x))&&!appInv(x.id);
    const C=S.tx.filter(x=>lone(x)&&((x.t==='M'&&x.a===o.tu)||(x.t==='K'&&x.a===o.a))).sort((x,y)=>dd(x.d,d)-dd(y.d,d)),pick=[];
    for(const side of['M','K']){const c=C.find(x=>x.t===side);if(c&&confirm(`Di akun ${c.a} sudah ada uang ${side==='M'?'masuk':'keluar'} ${rp(c.j)} tanggal ${fdate(c.d)}:\n"${c.ket||c.kt}"\n\nItu bagian dari pindah yang sama? Tekan OK untuk menggabungkannya (baris itu dihapus dan diganti pindah ini, supaya tidak dobel). Tekan Batal kalau itu transaksi lain.`))pick.push(c)}
    if(pick.length){S.txMap=S.txMap||{};S.tx=S.tx.filter(x=>!pick.includes(x));var _merged=pick}}
-  let tt;if(t){Object.assign(t,o);tt=t}else{tt={id:S.next++,...o};S.tx.push(tt)}if(typeof _merged!=='undefined'&&_merged)for(const c of _merged){S.txMap[c.id]=tt.id;if(c.cek&&!/Ditambahkan dari PDF bank/.test(c.cek)&&!tt.cek)tt.cek=c.cek}
+  let tt;if(t){Object.assign(t,o);tt=t;syncInv(t)}else{tt={id:S.next++,...o};S.tx.push(tt)}if(typeof _merged!=='undefined'&&_merged)for(const c of _merged){S.txMap[c.id]=tt.id;if(c.cek&&!/Ditambahkan dari PDF bank/.test(c.cek)&&!tt.cek)tt.cek=c.cek}
   if(tt.cek&&/^Ditambahkan dari PDF bank, kategori belum diisi$/.test(tt.cek)&&tt.kt!=='Belum dikategorikan')tt.cek='';
   const fin=()=>{save();const wasEdit=!!t;EDIT=null;alert('Tersimpan ✓');if(!wasEdit&&tt.kt==='Gaji bulanan'&&confirm('Gaji tercatat. Bagi gaji sekarang (uang masak, paket, kebutuhan, investasi, keinginan)?')){go('home');return bagiGaji({j:tt.j,d:tt.d,a:tt.a})}if(wasEdit)go('trx');else if(rid)go('rut');else add()};
   if(fl)shrink(fl).then(u=>fotoPut(tt.id,u)).then(()=>{tt.foto=1;fin()}).catch(e=>{alert('Transaksi tersimpan, tapi foto gagal disimpan: '+e.message);fin()});else fin()}
@@ -1783,6 +1784,12 @@ function invSave(){const n=id=>$(id)?+$(id).value||0:0,d=$('id').value,a=$('ia')
   if(JN==='Bagi hasil / bunga'){const dp=S.inv.dep.find(x=>x.id===$('idp').value),bank=dp?dp.bpr:($('ib').value||'').trim();if(!bank)return alert('Isi nama bank.');const riba=dp?dp.riba:$('ir').checked;
    const t=mk({t:'M',j,tj:riba?'Pindah Uang':'Pendapatan',sb:riba?'Dana riba':'Gaji',kt:riba?'Bunga bank':'Hasil investasi: bagi hasil deposito',ket:ket||`${riba?'Bunga':'Bagi hasil'} deposito ${bank}`});if(dp)dp.tx.push(t.id);msg=`${riba?'Bunga':'Bagi hasil'} ${bank} ${rp(j)}`}}
  save();alert('Tersimpan ✓ '+msg);TPL={mode:'inv',ij:IJ,jn:JN};add()}
+
+/* kalau transaksi yang terhubung ke halaman Investasi diedit, catatan investasinya ikut diperbarui (tanggal, jumlah beli/jual reksadana, dividen) */
+function syncInv(t){for(const e of S.inv.rd.filter(e=>e.tx===t.id&&!e.pindah)){e.tgl=t.d;
+  if(e.jenis==='Beli'&&e.modal!==t.j){rdSetNilai(e.tujuan,rdNilai(e.tujuan)+t.j-e.modal);e.modal=t.j}
+  else if(e.jenis==='Jual'&&e.nilai!==t.j){rdSetNilai(e.tujuan,Math.max(0,rdNilai(e.tujuan)-(t.j-e.nilai)));e.nilai=t.j;e.untung=t.j-e.modal}}
+ for(const e of S.inv.saham.filter(e=>e.tx===t.id)){e.tgl=t.d;if(e.jenis==='Dividen')e.total=t.j}}
 /* ================= ATUR ================= */
 function set(){LK={};WK={};const held=saham().filter(p=>p.lot>0).map(p=>p.kode);
  $('main').innerHTML=`${SG('tema','🎨 Tampilan & tema')}${themeCard()}${skinCard()}</details>${SG('aman','🔒 Kunci & cadangan otomatis')}${secCard()}</details>${SG('px','📈 Harga saham otomatis')}<div class="card"><h3>Harga saham otomatis (Google Sheets)</h3>
