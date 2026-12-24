@@ -661,7 +661,7 @@ const clean=f=>{const o={};for(const k in f)if(k!=='title'&&k!=='keep'&&f[k]!==u
 function lacak(f,title){window._prevF={...F};F={...clean(f),title:title||f.title};page=1;go('trx')}
 const flow=(t,a)=>t.iv===a&&t.a!==a?(t.t==='K'?1:t.t==='M'?-1:0):t.t==='T'?(t.tu===a?1:(t.a===a?-1:0)):(t.t==='M'?1:-1);
 /* ================= NAVIGASI ================= */
-const APPV='175';let V='home',charts={};
+const APPV='176';let V='home',charts={};
 const VIEWS=[['home','Beranda','🏠'],['trx','Buku Akun','📒'],['buku','Buku Akun','📒'],['rwy','Buku Akun','📒'],['rep','Laporan','📊'],['mama','Amanah','🤝'],['inv','Investasi','📈'],['plan','Rencana','🎯'],['bud','Anggaran','💰'],['rut','Rutin & Tagihan','🔁'],['rec','Cocokkan Saldo','⚖️'],['warn','Peringatan','⚠️'],['add','Catat','➕'],['jago','Cocokkan Bank','🏦'],['log','Riwayat & Sampah','🕘'],['fix','Perbaikan dari Claude','🛠️'],['guide','Panduan','📖'],['set','Atur','⚙️']];
 const NAV_MORE=['rut','rec','jago','warn','log','fix','guide'];
 function nav(){const cur=VIEWS.find(v=>v[0]===V)||VIEWS[0];$('ttl').textContent=cur[1];
@@ -1191,6 +1191,8 @@ function rep(){LK={};WK={};const P=period(),tree={},C=rangeCtx(P.a,P.b,P.lab);
   <input type="date" id="rpd" value="${RP.d}" style="margin-top:8px"><div class="mut" style="margin-top:6px">${P.lab}</div>
   <div class="g3" style="margin-top:8px"><div class="kp" data-x="${WKs(...C.fI)}"><div class="a">Pendapatan</div><div class="b up">${rp(C.inc)}</div></div><div class="kp" data-x="${WKs(...C.fE)}"><div class="a">Pengeluaran</div><div class="b dn">${rp(C.exp)}</div></div><div class="kp" data-x="${WKs(...C.fS)}"><div class="a">Selisih</div><div class="b">${rp(C.inc-C.exp)}</div></div></div>
   <div class="tiny" style="margin-top:6px">Pengeluaran sudah termasuk tabungan bersih ${rp(C.tb)}. Pindah uang tidak dihitung.</div>
+  ${(()=>{const pe=tree.Pengeluaran,pc=pe&&pe.s[PC],pv=pc?pc.v:0,cair=sum(t=>t.tj==='Tabungan'&&t.t==='M'&&inR(t,P.a,P.b)&&!isKosRd(t));if(!pv&&!cair)return'';const tot=pe?pe.v:0;
+   return`<div class="g3" style="margin-top:8px"><div class="kp"${pc?` data-l="${LKs({ids:[...new Set(pc.ids)],title:'Pengeluaran dari pencairan investasi · '+P.lab})}"`:''}><div class="a">Dari pencairan investasi</div><div class="b dn">${rp(pv)}</div></div><div class="kp" data-l="${LKs({ids:S.tx.filter(t=>t.tj==='Tabungan'&&t.t==='M'&&inR(t,P.a,P.b)&&!isKosRd(t)).map(t=>t.id),title:'Pencairan investasi · '+P.lab})}"><div class="a">Pencairan investasi</div><div class="b up">${rp(cair)}</div></div><div class="kp"><div class="a">Dari penghasilan</div><div class="b dn">${rp(tot-pv)}</div></div></div><div class="tiny" style="margin-top:4px">Pengeluaran ${rp(tot)} = dari penghasilan ${rp(tot-pv)} + dari pencairan investasi ${rp(pv)}. Pencairan tidak dihitung sebagai pendapatan. Reksadana uang kos mama tidak termasuk.</div>`})()}
   ${(()=>{const R=S.tx.filter(t=>isBack(t)&&inR(t,P.a,P.b));return R.length?`<div class="kv" style="margin-top:6px"><span>↩️ Uang kembali (tidak dihitung pendapatan)</span><span class="ac" data-l="${LKs({ids:R.map(t=>t.id),title:'Uang kembali · '+P.lab})}">${R.length} · ${rp(R.reduce((s,t)=>s+t.j,0))}</span></div>`:''})()}
   <div class="tiny" style="margin-top:6px"><span class="ac" data-l="${LKs({rf:1,title:'Semua uang kembali'})}">↩️ Lihat semua uang kembali (semua waktu)</span></div>
   ${(()=>{const B=gajiBulan(P.a,P.b),gj=B.G.reduce((p,t)=>p+t.j,0),U=B.use.Gaji||{v:0,L:[]},sisa=gj-U.v-B.ut-B.lain;
