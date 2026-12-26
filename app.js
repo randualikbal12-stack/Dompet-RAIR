@@ -665,7 +665,7 @@ const clean=f=>{const o={};for(const k in f)if(k!=='title'&&k!=='keep'&&f[k]!==u
 function lacak(f,title){window._prevF={...F};F={...clean(f),title:title||f.title};page=1;go('trx')}
 const flow=(t,a)=>t.iv===a&&t.a!==a?(t.t==='K'?1:t.t==='M'?-1:0):t.t==='T'?(t.tu===a?1:(t.a===a?-1:0)):(t.t==='M'?1:-1);
 /* ================= NAVIGASI ================= */
-const APPV='186';let V='home',charts={};
+const APPV='187';let V='home',charts={};
 const VIEWS=[['home','Beranda','🏠'],['trx','Buku Akun','📒'],['buku','Buku Akun','📒'],['rwy','Buku Akun','📒'],['rep','Laporan','📊'],['mama','Amanah','🤝'],['inv','Investasi','📈'],['plan','Rencana','🎯'],['bud','Anggaran','💰'],['rut','Rutin & Tagihan','🔁'],['rec','Cocokkan Saldo','⚖️'],['warn','Peringatan','⚠️'],['add','Catat','➕'],['jago','Cocokkan Bank','🏦'],['log','Riwayat & Sampah','🕘'],['fix','Perbaikan dari Claude','🛠️'],['guide','Panduan','📖'],['set','Atur','⚙️']];
 const NAV_MORE=['rut','rec','jago','warn','log','fix','guide'];
 function nav(){const cur=VIEWS.find(v=>v[0]===V)||VIEWS[0];$('ttl').textContent=cur[1];
@@ -1197,15 +1197,21 @@ function arusPribadi(a,b,P){P=P||S.acc.filter(x=>x.g==='Pribadi'||x.g==='Investa
  const g=k=>G[k]||{v:0,ids:[]};return{open,close,g,prev}}
 const PC='Dibayar dari pencairan investasi';
 const AMN=t=>(t.tj==='Pendapatan'||t.tj==='Pengeluaran')&&/Uang Kos|Uang Disan|Kedai/.test(t.sb||'')||t.tj==='Tabungan'&&isKosRd(t);
+/* angka kotak Pendapatan & Pengeluaran per rentang: sama dengan kotak di atas Laporan (tanpa uang amanah; tanpa pengeluaran dari pencairan investasi / uang kos / uang Disan) */
+function boxVals(a,b){let inc=0,exp=0;const ei=[],ii=[];for(const t of S.tx){if(!inR(t,a,b)||t.tj==='Pindah Uang'||AMN(t))continue;const sg=isRefund(t)?-1:1;
+ if(t.tj==='Pendapatan'){inc+=t.j*sg;ii.push(t.id)}
+ else if(t.tj==='Pengeluaran'){let v=t.j*sg;if(sg===1&&t.d<=today){let ex=0;for(const[k0,x0]of udParts(t))if(k0==='Pencairan investasi'||k0==='Uang kos'||k0==='Uang Disan')ex+=Math.max(0,x0);v=Math.max(0,t.j-ex)}exp+=v;if(v)ei.push(t.id)}}
+ return{inc,exp,ei,ii}}
 function rep(){LK={};WK={};let EXK=0;const EXI=new Set(),P=period(),tree={},amt={},C=rangeCtx(P.a,P.b,P.lab);
  for(const t of S.tx){if(!inR(t,P.a,P.b)||t.tj==='Pindah Uang')continue;const isA=AMN(t),TT=isA?amt:tree,x=TT[t.tj]=TT[t.tj]||{v:0,s:{}},y=x.s[t.sb]=x.s[t.sb]||{v:0,k:{}};(x.ids=x.ids||[]).push(t.id);
-  let sg=t.tj==='Tabungan'?(t.t==='K'?1:-1):isRefund(t)?-1:1;if(!isA&&t.tj==='Pengeluaran'&&sg===1&&t.d<=today){let ek=0;for(const[k1,x1]of udParts(t))if(k1==='Uang kos'||k1==='Uang Disan')ek+=x1;if(ek>0){EXK+=ek;if(ek>=t.j)EXI.add(t.id)}}if(!isA&&t.tj==='Pengeluaran'&&sg===1&&t.d<=today){let pm=0;for(const[k0,x0]of udParts(t))if(k0==='Pencairan investasi')pm+=x0;if(pm>0){const x2=tree.Pengeluaran,y2=x2.s[PC]=x2.s[PC]||{v:0,k:{},pc:1,ids:[]};y2.v+=pm;y2.k[t.kt]=(y2.k[t.kt]||0)+pm;y2.ids.push(t.id);(y2.kid=y2.kid||{})[t.kt]=(y2.kid[t.kt]||[]).concat(t.id);x2.v+=pm;const rest=t.j-pm;if(!rest)EXI.add(t.id);const y=x.s[t.sb]=x.s[t.sb]||{v:0,k:{}};y.v+=rest;if(rest)y.k[t.kt]=(y.k[t.kt]||0)+rest;x.v+=rest;continue}}x.v+=t.j*sg;y.v+=t.j*sg;y.k[t.kt]=(y.k[t.kt]||0)+t.j*sg;if(t.tj==='Tabungan'){const I=y.i=y.i||{},q=I[t.kt]=I[t.kt]||{},z=q[t.iv||t.sb]=q[t.iv||t.sb]||{v:0,ids:[]};z.v+=t.j*sg;z.ids.push(t.id)}}
+  let sg=t.tj==='Tabungan'?(t.t==='K'?1:-1):isRefund(t)?-1:1;if(!isA&&t.tj==='Pengeluaran'&&sg===1&&t.d<=today){let ex=0;for(const[k0,x0]of udParts(t))if(k0==='Pencairan investasi'||k0==='Uang kos'||k0==='Uang Disan')ex+=Math.max(0,x0);if(ex>0){EXK+=ex;const rest=Math.max(0,t.j-ex);if(!rest)EXI.add(t.id);x.v+=rest;y.v+=rest;if(rest)y.k[t.kt]=(y.k[t.kt]||0)+rest;continue}}x.v+=t.j*sg;y.v+=t.j*sg;y.k[t.kt]=(y.k[t.kt]||0)+t.j*sg;if(t.tj==='Tabungan'){const I=y.i=y.i||{},q=I[t.kt]=I[t.kt]||{},z=q[t.iv||t.sb]=q[t.iv||t.sb]||{v:0,ids:[]};z.v+=t.j*sg;z.ids.push(t.id)}}
+ for(const tj in tree){const xs=tree[tj].s;for(const sb in xs)if(!xs[sb].v&&!Object.keys(xs[sb].k||{}).length)delete xs[sb]}
  const rw=(cls,lbl,v,f,ttl)=>`<div class="row ${cls}" data-x="${WKs({...f,from:P.a,to:P.b},ttl+' · '+P.lab)}"><div class="l">${lbl}</div><div class="r">${rp(v)}</div><span class="chev">›</span></div>`;
  const d=pd(RP.d),ML=[];for(let i=11;i>=0;i--){const dd=new Date(d.getFullYear(),d.getMonth()-i,1);ML.push({y:dd.getFullYear(),m:dd.getMonth(),a:ds(dd),b:mEnd(dd.getFullYear(),dd.getMonth())})}
- const MR=ML.map(x=>({...x,inc:income(x.a,x.b),exp:expense(x.a,x.b)+tabNet(x.a,x.b)}));
+ const MR=ML.map(x=>{const v=boxVals(x.a,x.b);return{...x,inc:v.inc,exp:v.exp,ii:v.ii,ei:v.ei}});
  $('main').innerHTML=`<div class="card"><div class="seg" id="rpm">${['hari','bulan','tahun'].map(x=>`<button data-m="${x}" class="${x===RP.m?'on':''}">Per ${x}</button>`).join('')}</div>
   <input type="date" id="rpd" value="${RP.d}" style="margin-top:8px"><div class="mut" style="margin-top:6px">${P.lab}</div>
-  ${(()=>{const I=(tree.Pendapatan||{v:0}).v,x0=tree.Pengeluaran,pc0=x0&&x0.s[PC],E=(x0?x0.v:0)-(pc0?pc0.v:0)-EXK,eids=((x0||{}).ids||[]).filter(i=>!EXI.has(i));
+  ${(()=>{const I=(tree.Pendapatan||{v:0}).v,x0=tree.Pengeluaran,pc0=x0&&x0.s[PC],E=x0?x0.v:0,eids=((x0||{}).ids||[]).filter(i=>!EXI.has(i));
     return`<div class="g3" style="margin-top:8px;grid-template-columns:1fr 1fr"><div class="kp" data-l="${LKs({ids:(tree.Pendapatan||{}).ids||[],title:'Pendapatan · '+P.lab})}"><div class="a">Pendapatan</div><div class="b up">${rp(I)}</div></div><div class="kp" data-l="${LKs({ids:eids,title:'Pengeluaran · '+P.lab})}"><div class="a">Pengeluaran</div><div class="b dn">${rp(Math.max(0,E))}</div></div></div>`})()}
   ${(()=>{const R=S.tx.filter(t=>isBack(t)&&inR(t,P.a,P.b));return R.length?`<div class="kv" style="margin-top:6px"><span>↩️ Uang kembali (tidak dihitung pendapatan)</span><span class="ac" data-l="${LKs({ids:R.map(t=>t.id),title:'Uang kembali · '+P.lab})}">${R.length} · ${rp(R.reduce((s,t)=>s+t.j,0))}</span></div>`:''})()}
   <div class="tiny" style="margin-top:6px"><span class="ac" data-l="${LKs({rf:1,title:'Semua uang kembali'})}">↩️ Lihat semua uang kembali (semua waktu)</span></div>
@@ -1231,7 +1237,7 @@ function rep(){LK={};WK={};let EXK=0;const EXI=new Set(),P=period(),tree={},amt=
    ${P.b>='2025-08-26'&&bal('Dompet',P.b<today?P.b:today)>=200?'<div class="tiny">ⓘ Rp200 di Dompet (sejak 26/08/2025) adalah uang lama, bukan gaji — tidak dihitung di sisa gaji.</div>':''}
    <div class="tiny">① = gaji masuk dikurangi uang gaji yang sudah benar-benar keluar. ② = uang gaji bulan ini yang masih ada di saldo akun. Kalau keduanya sama, itulah sisa uang gajimu. Sisa gaji bulan lalu tidak ikut dihitung.</div>
    ${oth?`<details style="margin-top:8px"><summary class="kv" style="cursor:pointer"><span><b>Dibayar pakai uang lain</b> (tidak mengurangi gaji) ›</span></summary>${oth}</details>`:''}`;
-   return`</div>${srcCard(P,GH)}
+   return`</div>
    <details class="tip"><summary>ⓘ Penjelasan</summary><div class="tiny">"Uang dari" diisi otomatis: pengeluaran dari uang jasa / uang kos / uang Disan / Kantong Uang Riba mengikuti akunnya; tabungan yang uangnya berasal dari "sisa uang jasa" atau dari pencairan reksadana dilacak dari transfer sebelumnya; pemakaian sebelum gaji masuk bulan itu dihitung "Sisa bulan lalu". Kalau ada yang salah, buka transaksinya › Ubah › pilih "Uang dari".</div></details>`})()}
   <button class="b" id="rpPdf" style="width:100%;margin-top:8px">🖨 Cetak / simpan PDF laporan ${esc(P.lab)}</button></div>
 
@@ -1241,7 +1247,7 @@ function rep(){LK={};WK={};let EXK=0;const EXI=new Set(),P=period(),tree={},amt=
   <div class="tiny">Tabungan: angka positif = uang disetor ke tabungan/investasi; negatif = dicairkan.</div></div>
  <div class="card"><h3>Pendapatan vs pengeluaran 12 bulan</h3><div class="ch"><canvas id="c1"></canvas></div>
   <div class="tw" style="margin-top:8px"><table><tr><th>Bulan</th><th class="n">Pendapatan</th><th class="n">Pengeluaran</th><th class="n">Selisih</th></tr>
-  ${MR.slice().reverse().map(x=>{const c=rangeCtx(x.a,x.b,BULAN[x.m]+' '+x.y);return`<tr class="cl"><td>${BLN[x.m]} ${String(x.y).slice(2)}</td><td class="n up">${X(rp(x.inc),...c.fI)}</td><td class="n dn">${X(rp(x.exp),...c.fE)}</td><td class="n">${X(rp(x.inc-x.exp),...c.fS)}</td></tr>`}).join('')}</table></div></div>`;
+  ${MR.slice().reverse().map(x=>{const L=BULAN[x.m]+' '+x.y;return`<tr class="cl"><td>${BLN[x.m]} ${String(x.y).slice(2)}</td><td class="n up">${X(rp(x.inc),{ids:x.ii},'Pendapatan · '+L)}</td><td class="n dn">${X(rp(x.exp),{ids:x.ei},'Pengeluaran · '+L)}</td><td class="n">${X(rp(x.inc-x.exp),{ids:x.ii.concat(x.ei)},'Selisih · '+L)}</td></tr>`}).join('')}</table></div></div>`;
  document.querySelectorAll('#rpm button').forEach(b=>b.onclick=()=>{RP.m=b.dataset.m;rep()});$('rpd').onchange=e=>{RP.d=e.target.value||today;rep()};$('rpPdf').onclick=()=>printReport(P.a,P.b,P.lab);
  charts.c1=new Chart($('c1'),{type:'bar',data:{labels:MR.map(x=>BLN[x.m]),datasets:[{label:'Pendapatan',data:MR.map(x=>x.inc),backgroundColor:'#1D9E75'},{label:'Pengeluaran',data:MR.map(x=>x.exp),backgroundColor:'#D85A30'}]},options:{scales:{y:{ticks:{callback:v=>Math.abs(v)>=1e6?(v/1e6).toFixed(1)+'jt':(v/1e3).toFixed(0)+'rb'}}}}})}
 /* Sisa uang per sumber: gaji, uang jasa, uang kos, uang Disan, uang riba */
@@ -1605,7 +1611,7 @@ function txForm(){const t=EDIT?byId(EDIT):null;let P=t||TPL||null;TPL=null;if(t&
  <div class="fl" style="margin-top:8px">
   <label class="lb">Tanggal<input type="date" id="ad" value="${t?t.d:today}"></label><label class="lb">Jumlah (Rp)<input type="number" inputmode="numeric" id="aj" placeholder="0" value="${t?t.j:(P&&P.j||'')}"></label>
   <label class="lb" id="laa">Dari<select id="aa">${opts(S.acc.filter(a=>!a.tutup).map(a=>a.n),P&&P.a?P.a:'Dompet')}</select></label><label class="lb" id="latu">Ke<select id="atu">${opts(accNames(),P&&P.tu?P.tu:'')}</select></label>
-  <label class="lb" style="display:none">Tujuan<select id="atj"></select></label><details class="w2 tip" id="lsb"><summary class="tiny">Lanjutan: uang siapa (gaji / jasa / uang kos / Disan…) — otomatis dari akun & kategori</summary><label class="lb">Uang siapa / jenis<select id="asb"></select></label></details>
+  <label class="lb" style="display:none">Tujuan<select id="atj"></select></label><details class="w2 tip" id="lsb" open><summary class="tiny">Lanjutan: uang siapa (gaji / jasa / uang kos / Disan…) — otomatis dari akun & kategori</summary><label class="lb">Uang siapa / jenis<select id="asb"></select></label></details>
   <label class="lb w2" id="lkt"><span id="lktx">Kategori</span><input id="akt" list="ktl" placeholder="Pilih dari daftar atau ketik baru" value="${esc(P&&P.kt?P.kt:'')}"></label><datalist id="ktl"></datalist><div class="chips w2" id="ktchips" style="grid-column:span 2"></div><div class="tiny w2" id="kthelp" style="grid-column:span 2"></div><div class="box w2" id="rbpick" style="grid-column:span 2;display:none"></div>
   <label class="lb w2" id="lkos">Kos / kamar<select id="akos">${opts(KOSL,P&&P.kos?P.kos:'','Pilih kos & kamar')}</select></label>
   <label class="lb w2" id="lkp" style="display:none">Pakai uang kos dari<select id="akp"><option value="">Otomatis (kamar yang uangnya masuk paling dulu)</option><option value="__sbl" ${P&&P.kp==='__sbl'?'selected':''}>Sisa uang kos bulan lalu</option>${KAMAR.map(k=>`<option value="${esc(k)}" ${P&&P.kp===k?'selected':''}>${esc(kosNm(k))}</option>`).join('')}</select></label>
